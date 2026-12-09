@@ -1,5 +1,7 @@
 # SayRep
 
+**Say it. Logged.**
+
 Offline-first workout logger — log sets with your voice. Hold the mic after a
 set and say *"bench press 60 kilos 10 reps"*; SayRep transcribes it on-device,
 parses it into a structured set, shows a confirmation card, and saves on one
@@ -165,9 +167,11 @@ All on-device, no network:
 - **Plate calculator** — 🏋️ button on the Log screen; greedy per-side
   breakdown for kg or lb plate sets with a visual bar and closest-achievable
   fallback.
-- **Levels** (`src/lib/fitness/strength.ts`) — points map to Rookie →
-  Bronze → Silver → Gold → Platinum → Diamond → Legend, with a progress bar
-  on the You tab and in the PDF report.
+- **Tiers & achievements** (`src/lib/fitness/strength.ts`,
+  `src/components/gym/AchievementsModal.tsx`) — check-in points map to
+  Bronze → Silver → Gold → Platinum → Diamond → Elite. Tapping the level
+  row on the You tab opens an animated achievements screen (medal pop,
+  count-up, staggered tier ladder) with a shareable branded tier card.
 - **Backup & restore** — the whole SQLite database as one JSON file via the
   share sheet; restore (with a destructive-action confirm) replaces all data
   from a picked backup file.
@@ -227,6 +231,27 @@ All on-device, no network:
 - **Onboarding** (`src/components/Onboarding.tsx`) — three swipeable
   first-launch screens (voice, confirm card, privacy); `onboarding.done`
   in settings.
+- **Multi-set voice logging (Pro)** (`src/lib/parser/multiSet.ts`,
+  `src/components/gym/MultiSetCard.tsx`) — one utterance logs a whole
+  exercise: "dumbbell curl 10 kg 20 reps, 12 kg 18 reps, 15 kg 10 reps".
+  Ordinal labels ("first set", "doosra set") are stripped; segments inherit
+  exercise, unit and weight. Free tier parses set 1 and shows the paywall.
+- **SayRep Pro & tip jar** (`src/lib/iap.ts`, `src/store/proStore.ts`,
+  `src/components/gym/PaywallModal.tsx`) — store-compliant payments via
+  `expo-iap` (StoreKit / Play Billing), no external payment links. One-time
+  non-consumable `sayrep_pro_lifetime` unlocks the Pro voice pack, PDF
+  reports and unlimited routines (free tier: 2); consumable `sayrep_coffee`
+  is the "buy me a coffee" tip, both on the paywall screen with Restore
+  purchases. A floating gold "Pro+" badge shows on every tab until
+  unlocked (`src/components/ui/ProBadge.tsx`); `pro.unlocked` in settings.
+  Create both products in App Store Connect / Play Console with exactly
+  those IDs before release — until then (and on simulators) the store is
+  unreachable and `__DEV__` builds offer a simulated purchase instead.
+- **Branding** — the "waveform dumbbell" logo lives as SVG masters in
+  `assets/branding/` (rasterized with macOS `qlmanage` into app icon,
+  splash, Android adaptive icons and favicon) and as the `LogoMark`
+  react-native-svg component (`src/components/ui/Logo.tsx`) used on
+  onboarding and the share cards. Tagline: *Say it. Logged.*
 
 Deferred for later: home-screen widget and watch app (need native targets
 beyond Expo's managed workflow today).

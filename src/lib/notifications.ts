@@ -49,7 +49,7 @@ export async function scheduleRestEndNotification(seconds: number): Promise<stri
     if (!(await ensurePermission())) return null;
     return await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Rest over 💪',
+        title: 'Rest over',
         body: 'Time for your next set.',
         sound: true,
       },
@@ -117,7 +117,7 @@ export async function rescheduleWorkoutReminder(): Promise<void> {
 
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Time to train? 🏋️',
+        title: 'Time to train?',
         body: 'Nothing logged today — even one set counts. Hold the mic and speak.',
         sound: false,
       },

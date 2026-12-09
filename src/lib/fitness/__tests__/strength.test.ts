@@ -51,18 +51,18 @@ describe('plateBreakdown', () => {
 });
 
 describe('levelForPoints', () => {
-  it('starts at Rookie with progress toward Bronze', () => {
-    const l = levelForPoints(50);
-    expect(l.current.name).toBe('Rookie');
-    expect(l.next?.name).toBe('Bronze');
+  it('starts at Bronze with progress toward Silver', () => {
+    const l = levelForPoints(125);
+    expect(l.current.name).toBe('Bronze');
+    expect(l.next?.name).toBe('Silver');
     expect(l.progress).toBeCloseTo(0.5);
   });
-  it('hits Bronze exactly at 100', () => {
-    expect(levelForPoints(100).current.name).toBe('Bronze');
+  it('hits Silver exactly at 250', () => {
+    expect(levelForPoints(250).current.name).toBe('Silver');
   });
-  it('caps at Legend with full progress', () => {
+  it('caps at Elite with full progress', () => {
     const l = levelForPoints(9999);
-    expect(l.current.name).toBe('Legend');
+    expect(l.current.name).toBe('Elite');
     expect(l.next).toBeNull();
     expect(l.progress).toBe(1);
   });

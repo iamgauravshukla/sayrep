@@ -8,23 +8,25 @@ import {
   Dimensions, Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { getSetting, setSetting } from '@/lib/db/database';
+import { LogoMark, TAGLINE } from '@/components/ui/Logo';
+import { IconBolt, IconLock, IconMic } from '@/components/ui/icons';
 import { useNeu } from '@/components/ui/neu';
 
 const SLIDES = [
   {
-    emoji: '🎙',
+    icon: 'mic',
     title: 'Log by voice',
     body:
-      'Hold the mic and say\n“bench press 60 kilos 10 reps”.\nSayRep writes it down.\n\nHinglish chalega: “saath kilo das baar”.',
+      'Hold the mic and say\n“bench press 60 kilos 10 reps”.\nSayRep writes it down.',
   },
   {
-    emoji: '⚡️',
+    icon: 'bolt',
     title: 'Confirm & go',
     body:
       'A card shows what it heard — one tap saves.\nRest timer, PR alerts, routines and\nApple Health sync come along for free.',
   },
   {
-    emoji: '🔒',
+    icon: 'lock',
     title: 'Private by design',
     body:
       'No account. No cloud. Works offline.\nYour workouts stay on your phone —\nback up or export whenever you like.',
@@ -56,6 +58,12 @@ export function Onboarding() {
           <Text style={{ color: c.textSecondary, fontWeight: '600' }}>Skip</Text>
         </Pressable>
 
+        <View style={styles.brandLockup}>
+          <LogoMark size={30} color={c.text} />
+          <Text style={[styles.brandName, { color: c.text }]}>SayRep</Text>
+          <Text style={[styles.brandTagline, { color: c.textSecondary }]}>{TAGLINE}</Text>
+        </View>
+
         <ScrollView
           ref={scrollRef}
           horizontal
@@ -68,7 +76,9 @@ export function Onboarding() {
           {SLIDES.map((s) => (
             <View key={s.title} style={[styles.slide, { width }]}>
               <View style={[styles.emojiBadge, { backgroundColor: c.background, boxShadow: n.raised }]}>
-                <Text style={styles.emoji}>{s.emoji}</Text>
+                {s.icon === 'mic' && <IconMic size={54} color={c.gold} />}
+                {s.icon === 'bolt' && <IconBolt size={54} color={c.gold} />}
+                {s.icon === 'lock' && <IconLock size={54} color={c.gold} />}
               </View>
               <Text style={[styles.title, { color: c.text }]}>{s.title}</Text>
               <Text style={[styles.body, { color: c.textSecondary }]}>{s.body}</Text>
@@ -104,12 +114,14 @@ export function Onboarding() {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: 64, paddingBottom: 48 },
   skip: { position: 'absolute', top: 64, right: 24, zIndex: 2 },
+  brandLockup: { alignItems: 'center', marginTop: 6 },
+  brandName: { fontSize: 18, fontWeight: '900', letterSpacing: 0.5, marginTop: 6 },
+  brandTagline: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   slide: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36 },
   emojiBadge: {
     width: 110, height: 110, borderRadius: 55,
     alignItems: 'center', justifyContent: 'center', marginBottom: 32,
   },
-  emoji: { fontSize: 52 },
   title: { fontSize: 28, fontWeight: '900', marginBottom: 14, textAlign: 'center' },
   body: { fontSize: 16, lineHeight: 24, textAlign: 'center' },
   dots: {

@@ -11,6 +11,7 @@ import React from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { create } from 'zustand';
 import { NeuButton, useNeu } from './neu';
+import { useProStore } from '@/store/proStore';
 
 interface DialogRequest {
   title: string;
@@ -74,9 +75,34 @@ export function alertDialog(title: string, message?: string): Promise<void> {
   });
 }
 
+/**
+ * Inline host for screens that already have a full-screen Modal open —
+ * a second RN Modal cannot present over one that is showing, so mount
+ * this inside the open Modal's content instead.
+ */
+export function AppDialogInline() {
+  const current = useDialogStore((s) => s.current);
+  const close = useDialogStore((s) => s.close);
+  if (!current) return null;
+  return (
+    <DialogCard
+      title={current.title}
+      message={current.message}
+      confirmLabel={current.confirmLabel}
+      cancelLabel={current.alertOnly ? undefined : current.cancelLabel}
+      destructive={current.destructive}
+      onClose={close}
+    />
+  );
+}
+
 export function AppDialogHost() {
   const current = useDialogStore((s) => s.current);
   const close = useDialogStore((s) => s.close);
+  const paywallOpen = useProStore((s) => s.paywallOpen);
+
+  // While the paywall modal is up, its own AppDialogInline shows dialogs.
+  if (paywallOpen) return null;
 
   return (
     <Modal
@@ -113,10 +139,11 @@ export function DialogCard(props: {
   destructive?: boolean;
   onClose: (confirmed: boolean) => void;
 }) {
-  const { c, n } = useNeu();
+  const { c } = useNeu();
   return (
     <View style={[StyleSheet.absoluteFill, styles.backdrop]}>
-      <View style={[styles.card, { backgroundColor: c.background, boxShadow: n.raised }]}>
+      {/* Flat card: neumorphic glows read as a white halo on dark backdrops. */}
+      <View style={[styles.card, { backgroundColor: c.background }]}>
         <Text style={[styles.title, { color: c.text }]}>{props.title}</Text>
         {props.message ? (
           <Text style={[styles.message, { color: c.textSecondary }]}>{props.message}</Text>

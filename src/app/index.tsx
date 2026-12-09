@@ -9,10 +9,12 @@ import {
   FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { confirmDialog } from '@/components/ui/AppDialog';
+import { LogoMark } from '@/components/ui/Logo';
 import { getTodayActivity, type TodayActivity } from '@/lib/health/appleHealth';
 import { ShareCardModal, type ShareSummary } from '@/components/gym/ShareCardModal';
 import { useProfileStore } from '@/store/profileStore';
 import { useRoutineStore } from '@/store/routineStore';
+import { useProStore } from '@/store/proStore';
 import { PrBanner } from '@/components/gym/PrBanner';
 import { PlateCalculatorModal } from '@/components/gym/PlateCalculatorModal';
 import {
@@ -30,6 +32,7 @@ import Animated, {
 import { useWorkoutStore } from '@/store/workoutStore';
 import { MicButton } from '@/components/gym/MicButton';
 import { ConfirmationCard } from '@/components/gym/ConfirmationCard';
+import { MultiSetCard } from '@/components/gym/MultiSetCard';
 import { RestTimerBar } from '@/components/gym/RestTimerBar';
 
 /** Three bouncing dots shown while the mic is listening. */
@@ -86,6 +89,8 @@ export default function LogScreen() {
   const [editor, setEditor] = useState<SetEditorRequest | null>(null);
   const [activity, setActivity] = useState<TodayActivity | null>(null);
   const routines = useRoutineStore();
+  const pro = useProStore((s) => s.isPro);
+  const openPaywall = useProStore((s) => s.openPaywall);
   const [routineModal, setRoutineModal] = useState(false);
   const [routineName, setRoutineName] = useState('');
 
@@ -175,14 +180,20 @@ export default function LogScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.background }} edges={['top']}>
       <View style={styles.titleRow}>
-        <Text
-          style={[styles.title, { color: c.text }]}
+        <Pressable
+          accessibilityLabel="SayRep"
+          style={styles.brandRow}
           onLongPress={
-            __DEV__ ? () => s.parseText('bench press 60 kilos 10 reps') : undefined
+            __DEV__
+              ? () =>
+                  s.parseText(
+                    'dumbbell curl 10 kg first set 20 reps 12 kg second set 18 reps 15 kg third set 10 reps',
+                  )
+              : undefined
           }
         >
-          SayRep
-        </Text>
+          <LogoMark size={44} color={c.text} />
+        </Pressable>
         <View style={styles.toolRow}>
           <Pressable
             onPress={() => openAdd()}
@@ -298,6 +309,15 @@ export default function LogScreen() {
         />
       )}
 
+      {/* Multi-set card (Pro) — several sets from one utterance */}
+      {s.pendingMulti && (
+        <MultiSetCard
+          cards={s.pendingMulti}
+          onConfirm={s.confirmMulti}
+          onDiscard={s.discardCard}
+        />
+      )}
+
       {/* Today's sets — one card per exercise, repeat mentions merge in */}
       <FlatList
         style={styles.list}
@@ -326,7 +346,14 @@ export default function LogScreen() {
               {s.todaySets.length > 0 && (
                 <View style={styles.footerLinks}>
                   <Pressable
-                    onPress={() => setRoutineModal(true)}
+                    onPress={() => {
+                      // Free tier: two saved routines; Pro removes the cap.
+                      if (!pro && routines.routines.length >= 2) {
+                        openPaywall();
+                        return;
+                      }
+                      setRoutineModal(true);
+                    }}
                     style={({ pressed }) => [styles.saveRoutineBtn, pressed && { opacity: 0.5 }]}
                   >
                     <Text style={[styles.saveRoutineText, { color: c.textSecondary }]}>
@@ -451,6 +478,7 @@ export default function LogScreen() {
         request={editor}
         library={s.library}
         preferredUnit={s.preferredUnit}
+        onCreateExercise={s.addExercise}
         onSave={(v) => {
           if (v.setId) s.editSet(v.setId, { reps: v.reps, weight: v.weight, unit: v.unit });
           else s.addManualSet(v);
@@ -473,7 +501,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingRight: 16,
   },
-  title: { fontSize: 28, fontWeight: '900', paddingHorizontal: 16, paddingVertical: 8 },
+  brandRow: { paddingLeft: 16, paddingVertical: 8 },
   toolRow: { flexDirection: 'row', gap: 12 },
   toolBtn: {
     width: 42, height: 42, borderRadius: 21,

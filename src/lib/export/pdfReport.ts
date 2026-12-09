@@ -113,10 +113,10 @@ export function buildReportHtml(): string {
   </div>
 
   <div class="stats">
-    ${stat('Level', `${level.current.icon} ${level.current.name}`,
+    ${stat('Level', level.current.name,
       level.next ? `${level.next.min - totalPoints} pts to ${level.next.name}` : 'max level')}
-    ${stat('Points', `🏆 ${totalPoints}`)}
-    ${stat('Streak', `🔥 ${streak} day${streak === 1 ? '' : 's'}`)}
+    ${stat('Points', String(totalPoints))}
+    ${stat('Streak', `${streak} day${streak === 1 ? '' : 's'}`)}
     ${stat('Check-ins', String(checkins.length))}
     ${latestWeight ? stat('Weight', `${latestWeight.weightKg} kg`,
       weightDelta != null ? `${weightDelta > 0 ? '+' : ''}${weightDelta} kg over report period` : '') : ''}

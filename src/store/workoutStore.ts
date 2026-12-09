@@ -9,8 +9,10 @@
 
 import { create } from 'zustand';
 import type { ExerciseDef, ParsedSet, ParseContext, WeightUnit } from '../lib/parser/types';
-import { parseUtterance } from '../lib/parser';
+import { parseMultiUtterance } from '../lib/parser/multiSet';
+import { isPro, openPaywall } from './proStore';
 import {
+  addCustomExercise,
   getAllExercises,
   getLastSet,
   getRecentExerciseIds,
@@ -68,6 +70,8 @@ interface WorkoutState {
 
   /** Parsed-but-unconfirmed set shown on the confirmation card. */
   pendingCard: ParsedSet | null;
+  /** Several sets from one utterance (Pro) — shown as a list to save at once. */
+  pendingMulti: ParsedSet[] | null;
 
   todaySets: SetEntryWithExercise[];
   restTimer: RestTimer | null;
@@ -78,6 +82,8 @@ interface WorkoutState {
   plannedExerciseIds: string[];
 
   initApp: () => Promise<void>;
+  /** Adds a user-typed exercise to the library (or returns the existing match). */
+  addExercise: (name: string) => ExerciseDef;
   reloadEngine: () => Promise<void>;
   startListening: () => Promise<void>;
   stopListening: () => Promise<void>;
@@ -90,6 +96,8 @@ interface WorkoutState {
     unit: WeightUnit | null;
   }) => void;
   discardCard: () => void;
+  /** Save every set on the pending multi-set card. */
+  confirmMulti: () => void;
   /** Manual entry — same save path as the card, minus voice. */
   addManualSet: (v: {
     exerciseId: string;
@@ -137,12 +145,30 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
   lastProcessTimeMs: 0,
 
   pendingCard: null,
+  pendingMulti: null,
 
   todaySets: [],
   restTimer: null,
   restDurationSec: 90,
   lastPr: null,
   plannedExerciseIds: [],
+
+  addExercise: (name: string) => {
+    const trimmed = name.trim();
+    const existing = get().library.find(
+      (e) => e.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (existing) return existing;
+    const ex: ExerciseDef = {
+      id: `custom-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
+      name: trimmed,
+      aliases: [trimmed.toLowerCase()],
+      muscleGroup: 'Custom',
+    };
+    addCustomExercise(ex);
+    set({ library: [...get().library, ex].sort((a, b) => a.name.localeCompare(b.name)) });
+    return ex;
+  },
 
   initApp: async () => {
     const library = getAllExercises();
@@ -183,7 +209,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
   startListening: async () => {
     const { engineState } = get();
     if (engineState !== 'ready') return;
-    set({ engineState: 'listening', liveTranscript: '', pendingCard: null, engineError: null });
+    set({ engineState: 'listening', liveTranscript: '', pendingCard: null, pendingMulti: null, engineError: null });
     await speechEngine.start({
       onTranscript: ({ text, isFinal, processTimeMs }) => {
         set({ liveTranscript: text, lastProcessTimeMs: processTimeMs });
@@ -205,8 +231,18 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
 
   parseText: (text: string) => {
     const s = get();
-    const parsed = parseUtterance(text, s.library, buildContext(s));
-    set({ pendingCard: parsed });
+    const parsed = parseMultiUtterance(text, s.library, buildContext(s));
+    if (parsed.length > 1) {
+      if (!isPro()) {
+        // Free tier logs one set per utterance — show the paywall, keep set 1.
+        set({ pendingCard: parsed[0], pendingMulti: null });
+        openPaywall();
+        return;
+      }
+      set({ pendingMulti: parsed, pendingCard: null });
+      return;
+    }
+    set({ pendingCard: parsed[0], pendingMulti: null });
   },
 
   confirmCard: ({ exerciseId, reps, weight, unit }) => {
@@ -284,7 +320,61 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
     void rescheduleWorkoutReminder();
   },
 
-  discardCard: () => set({ pendingCard: null, liveTranscript: '' }),
+  discardCard: () => set({ pendingCard: null, pendingMulti: null, liveTranscript: '' }),
+
+  confirmMulti: () => {
+    const s = get();
+    const cards = s.pendingMulti;
+    if (!cards || cards.length === 0) return;
+
+    let lastExercise: ExerciseDef | null = null;
+    for (const card of cards) {
+      const ex = card.exercise?.exercise;
+      if (!ex || !card.reps || card.reps.length === 0) continue;
+      saveSets({
+        exerciseId: ex.id,
+        reps: card.reps,
+        weight: card.bodyweight ? null : card.weight,
+        unit: card.bodyweight ? null : card.unit,
+        rawTranscript: card.rawTranscript,
+      });
+      lastExercise = ex;
+    }
+
+    const session = getOrCreateTodaySession();
+
+    // One fresh rest timer for the whole batch.
+    void cancelRestEndNotification(s.restTimer?.notificationId);
+    const restTimer: RestTimer = {
+      endsAt: Date.now() + s.restDurationSec * 1000,
+      durationSec: s.restDurationSec,
+      notificationId: null,
+    };
+    void scheduleRestEndNotification(s.restDurationSec).then((id) => {
+      const cur = get().restTimer;
+      if (cur && cur.endsAt === restTimer.endsAt) {
+        set({ restTimer: { ...cur, notificationId: id } });
+      } else if (id) {
+        void cancelRestEndNotification(id);
+      }
+    });
+
+    const todaySets = getSetsForSession(session.id);
+    set({
+      pendingCard: null,
+      pendingMulti: null,
+      liveTranscript: '',
+      currentExercise: lastExercise ?? s.currentExercise,
+      recentExerciseIds: getRecentExerciseIds(),
+      todaySets,
+      restTimer,
+    });
+
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    syncTodayWorkout(todaySets);
+    void scheduleWeeklyRecap();
+    void rescheduleWorkoutReminder();
+  },
 
   addManualSet: ({ exerciseId, reps, weight, unit }) => {
     if (!Number.isFinite(reps) || reps <= 0) return;

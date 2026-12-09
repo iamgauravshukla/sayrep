@@ -9,7 +9,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { alertDialog } from '@/components/ui/AppDialog';
-import { useNeu } from '@/components/ui/neu';
+import { LogoMark } from '@/components/ui/Logo';
+import { IconFlame, IconMic } from '@/components/ui/icons';
 
 export interface ShareSummary {
   dateLabel: string; // e.g. "Tue, 9 Dec"
@@ -31,7 +32,6 @@ export function ShareCardModal({
   visible: boolean;
   onClose: () => void;
 }) {
-  const { c, n } = useNeu();
   const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
 
   const share = async () => {
@@ -50,17 +50,28 @@ export function ShareCardModal({
         <ViewShot ref={shotRef} options={{ format: 'png', quality: 1 }} style={styles.shot}>
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <Text style={styles.brand}>SayRep</Text>
+              <View style={styles.brandRow}>
+                <LogoMark size={22} />
+                <Text style={styles.brand}>SayRep</Text>
+              </View>
               <Text style={styles.date}>{summary.dateLabel}</Text>
             </View>
 
             <Text style={styles.bigNumber}>
               {summary.totalKg.toLocaleString()} <Text style={styles.bigUnit}>kg</Text>
             </Text>
-            <Text style={styles.bigCaption}>
-              lifted · {summary.totalSets} set{summary.totalSets === 1 ? '' : 's'}
-              {summary.streak > 0 ? ` · 🔥 ${summary.streak}-day streak` : ''}
-            </Text>
+            <View style={styles.bigCaptionRow}>
+              <Text style={styles.bigCaption}>
+                lifted · {summary.totalSets} set{summary.totalSets === 1 ? '' : 's'}
+              </Text>
+              {summary.streak > 0 && (
+                <>
+                  <Text style={styles.bigCaption}> · </Text>
+                  <IconFlame size={13} color="#e05d38" />
+                  <Text style={styles.bigCaption}> {summary.streak}-day streak</Text>
+                </>
+              )}
+            </View>
 
             <View style={styles.divider} />
 
@@ -71,22 +82,25 @@ export function ShareCardModal({
               </View>
             ))}
 
-            <Text style={styles.footer}>logged by voice 🎙</Text>
+            <View style={styles.footerRow}>
+              <IconMic size={13} color="#8b9099" />
+              <Text style={styles.footer}>logged by voice</Text>
+            </View>
           </View>
         </ViewShot>
 
         <View style={styles.btnRow}>
           <Pressable
             onPress={onClose}
-            style={[styles.btn, { backgroundColor: c.background, boxShadow: n.raisedSmall }]}
+            style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && { opacity: 0.8 }]}
           >
-            <Text style={{ color: c.textSecondary, fontWeight: '700', fontSize: 16 }}>Close</Text>
+            <Text style={{ color: PAPER, fontWeight: '700', fontSize: 16 }}>Close</Text>
           </Pressable>
           <Pressable
             onPress={share}
-            style={[styles.btn, { backgroundColor: c.accent, boxShadow: n.raisedSmall }]}
+            style={({ pressed }) => [styles.btn, styles.btnGold, pressed && { opacity: 0.85 }]}
           >
-            <Text style={{ color: c.onAccent, fontWeight: '700', fontSize: 16 }}>Share</Text>
+            <Text style={{ color: INK, fontWeight: '800', fontSize: 16 }}>Share</Text>
           </Pressable>
         </View>
       </View>
@@ -96,7 +110,7 @@ export function ShareCardModal({
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.55)',
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.72)',
     alignItems: 'center', justifyContent: 'center', padding: 24,
   },
   shot: { alignSelf: 'stretch' },
@@ -104,11 +118,13 @@ const styles = StyleSheet.create({
     backgroundColor: INK, borderRadius: 24, padding: 26,
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brand: { color: PAPER, fontSize: 20, fontWeight: '900', letterSpacing: 0.5 },
   date: { color: MUTED, fontSize: 13, fontWeight: '600' },
   bigNumber: { color: PAPER, fontSize: 52, fontWeight: '900', marginTop: 22 },
   bigUnit: { color: GOLD, fontSize: 26, fontWeight: '800' },
-  bigCaption: { color: MUTED, fontSize: 14, fontWeight: '600', marginTop: 4 },
+  bigCaptionRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  bigCaption: { color: MUTED, fontSize: 14, fontWeight: '600' },
   divider: { height: 1, backgroundColor: '#2a2d31', marginVertical: 18 },
   exRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -116,9 +132,13 @@ const styles = StyleSheet.create({
   },
   exName: { color: PAPER, fontSize: 15, fontWeight: '700', flexShrink: 1 },
   exTop: { color: GOLD, fontSize: 14, fontWeight: '800' },
-  footer: { color: MUTED, fontSize: 11, fontWeight: '600', marginTop: 18, textAlign: 'center' },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 18 },
+  footer: { color: MUTED, fontSize: 11, fontWeight: '600' },
   btnRow: { flexDirection: 'row', gap: 12, marginTop: 18, alignSelf: 'stretch' },
   btn: {
     flex: 1, borderRadius: 14, paddingVertical: 13, alignItems: 'center',
   },
+  // Flat on the dark backdrop — neumorphic shadows read as a glow here.
+  btnGhost: { backgroundColor: 'rgba(255,255,255,0.14)' },
+  btnGold: { backgroundColor: GOLD },
 });

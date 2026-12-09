@@ -16,6 +16,7 @@ import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
 import { useNeu } from '@/components/ui/neu';
+import { IconTrophy } from '@/components/ui/icons';
 import {
   getAllSets, getWeights, type SetWithDate, type WeightLog,
 } from '@/lib/db/database';
@@ -223,7 +224,7 @@ export default function ProgressScreen() {
 
         {empty ? (
           <Text style={[styles.empty, { color: c.textSecondary }]}>
-            Log a few workouts and your charts will grow here. 📈
+            Log a few workouts and your charts will grow here.
           </Text>
         ) : (
           <>
@@ -297,7 +298,10 @@ export default function ProgressScreen() {
             {/* All-time records */}
             {records.length > 0 && (
               <View style={[styles.card, { backgroundColor: c.background, boxShadow: n.raised }]}>
-                <Text style={[styles.cardTitle, { color: c.text }]}>Records 🏆</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                  <IconTrophy size={17} color={c.gold} />
+                  <Text style={[styles.cardTitle, { color: c.text }]}>Records</Text>
+                </View>
                 <Text style={[styles.cardSub, { color: c.textSecondary }]}>
                   All-time personal bests · est. 1RM by the Epley formula
                 </Text>

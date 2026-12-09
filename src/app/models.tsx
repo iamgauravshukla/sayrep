@@ -20,9 +20,12 @@ import {
   getWorkoutReminderHour, isWorkoutReminderEnabled, setWorkoutReminder,
 } from '@/lib/notifications';
 import { formatBytes } from '@/lib/models/modelManager';
+import { useProStore } from '@/store/proStore';
 
 export default function ModelsScreen() {
   const { c, n } = useNeu();
+  const pro = useProStore((s) => s.isPro);
+  const openPaywall = useProStore((s) => s.openPaywall);
   const m = useModelStore();
   const w = useWorkoutStore();
   const theme = useThemeStore();
@@ -113,11 +116,21 @@ export default function ModelsScreen() {
                 </View>
               ) : (
                 <Pressable
-                  onPress={() => m.startDownload(st.spec)}
+                  onPress={() => {
+                    if (st.spec.id === 'small-en-q5' && !pro) {
+                      openPaywall();
+                      return;
+                    }
+                    m.startDownload(st.spec);
+                  }}
                   style={[styles.downloadBtn, { backgroundColor: c.accent, boxShadow: n.raisedSmall }]}
                 >
                   <Text style={[styles.downloadBtnText, { color: c.onAccent }]}>
-                    {st.state === 'partial' ? 'Resume download' : `Download (${formatBytes(st.spec.sizeBytes)})`}
+                    {st.spec.id === 'small-en-q5' && !pro
+                      ? 'Unlock with Pro'
+                      : st.state === 'partial'
+                        ? 'Resume download'
+                        : `Download (${formatBytes(st.spec.sizeBytes)})`}
                   </Text>
                 </Pressable>
               )}

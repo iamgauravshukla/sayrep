@@ -39,10 +39,12 @@ interface Props {
   onSave: (v: SetEditorValue & { setId?: string }) => void;
   onDelete: (setId: string) => void;
   onClose: () => void;
+  /** Create a custom exercise from a typed name ("Other"). */
+  onCreateExercise: (name: string) => ExerciseDef;
 }
 
 export function SetEditorModal({
-  request, library, preferredUnit, onSave, onDelete, onClose,
+  request, library, preferredUnit, onSave, onDelete, onClose, onCreateExercise,
 }: Props) {
   const { c, n } = useNeu();
 
@@ -245,17 +247,28 @@ export function SetEditorModal({
         {/* Exercise picker (add mode) */}
         <Modal visible={pickerOpen} animationType="slide" onRequestClose={() => setPickerOpen(false)}>
           <View style={[styles.pickerModal, { backgroundColor: c.background }]}>
+            <View style={styles.pickerHeader}>
+              <Pressable
+                onPress={() => { setPickerOpen(false); setSearch(''); }}
+                hitSlop={10}
+                style={[styles.pickerBackBtn, { backgroundColor: c.background, boxShadow: n.raisedSmall }]}
+              >
+                <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>‹</Text>
+              </Pressable>
+              <Text style={[styles.pickerTitle, { color: c.text }]}>Choose exercise</Text>
+            </View>
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search exercises…"
+              placeholder="Search, or type a new exercise…"
               placeholderTextColor={c.textSecondary}
               autoFocus
-              style={[styles.input, { backgroundColor: n.insetBg, boxShadow: n.inset, color: c.text, margin: 16 }]}
+              style={[styles.input, { backgroundColor: n.insetBg, boxShadow: n.inset, color: c.text, marginHorizontal: 16, marginBottom: 8 }]}
             />
             <FlatList
               data={filtered}
               keyExtractor={(e) => e.id}
+              keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => (
                 <Pressable
                   onPress={() => { setExercise(item); setPickerOpen(false); setSearch(''); }}
@@ -265,6 +278,30 @@ export function SetEditorModal({
                   <Text style={{ color: c.textSecondary, fontSize: 12 }}>{item.muscleGroup}</Text>
                 </Pressable>
               )}
+              ListFooterComponent={
+                search.trim().length > 1 ? (
+                  <Pressable
+                    onPress={() => {
+                      const ex = onCreateExercise(search);
+                      setExercise(ex);
+                      setPickerOpen(false);
+                      setSearch('');
+                    }}
+                    style={styles.pickerRow}
+                  >
+                    <Text style={{ color: c.text, fontSize: 16, fontWeight: '800' }}>
+                      ＋ Other — add “{search.trim()}”
+                    </Text>
+                    <Text style={{ color: c.textSecondary, fontSize: 12 }}>
+                      Saves it to your library
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Text style={[styles.pickerHint, { color: c.textSecondary }]}>
+                    Can’t find yours? Type its name above and add it.
+                  </Text>
+                )
+              }
             />
           </View>
         </Modal>
@@ -310,6 +347,19 @@ const styles = StyleSheet.create({
   btn: { flex: 1, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   btnDanger: { borderWidth: 1 },
   btnText: { fontWeight: '700', fontSize: 15 },
-  pickerModal: { flex: 1, paddingTop: 48 },
+  pickerModal: { flex: 1, paddingTop: 64 },
+  pickerHeader: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 16, marginBottom: 10,
+  },
+  pickerBackBtn: {
+    width: 36, height: 36, borderRadius: 18,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  pickerTitle: { fontSize: 20, fontWeight: '900' },
+  pickerHint: {
+    fontSize: 12.5, fontWeight: '600', textAlign: 'center',
+    paddingVertical: 18, paddingHorizontal: 24,
+  },
   pickerRow: { paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#8884' },
 });

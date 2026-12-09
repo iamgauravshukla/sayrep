@@ -8,7 +8,10 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { alertDialog, confirmDialog } from '@/components/ui/AppDialog';
+import { IconCrown, IconFlame, TierIcon } from '@/components/ui/icons';
+import { AchievementsModal } from '@/components/gym/AchievementsModal';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -19,8 +22,10 @@ import { File, Paths } from 'expo-file-system';
 import { buildReportHtml } from '@/lib/export/pdfReport';
 import { exportFullBackup, importFullBackup } from '@/lib/db/database';
 import { levelForPoints } from '@/lib/fitness/strength';
+import { LogoMark, TAGLINE } from '@/components/ui/Logo';
 import { useNeu } from '@/components/ui/neu';
 import { useProfileStore } from '@/store/profileStore';
+import { useProStore } from '@/store/proStore';
 import { useWorkoutStore } from '@/store/workoutStore';
 import {
   bmiBand, bmiGaugeFraction, BMI_BANDS, dateKey, LB_PER_KG, parseKey,
@@ -30,10 +35,13 @@ import {
 export default function ProfileScreen() {
   const { c, n } = useNeu();
   const p = useProfileStore();
+  const pro = useProStore((s) => s.isPro);
+  const openPaywall = useProStore((s) => s.openPaywall);
   const unit = useWorkoutStore((s) => s.preferredUnit);
 
   const [weightDraft, setWeightDraft] = useState('');
   const [justEarned, setJustEarned] = useState<{ points: number; streak: number } | null>(null);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
 
   useFocusEffect(useCallback(() => p.load(), [])); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,6 +160,10 @@ export default function ProfileScreen() {
   const [exporting, setExporting] = useState(false);
   const onExportPdf = async () => {
     if (exporting) return;
+    if (!pro) {
+      openPaywall();
+      return;
+    }
     setExporting(true);
     try {
       const { uri } = await Print.printToFileAsync({ html: buildReportHtml() });
@@ -177,27 +189,40 @@ export default function ProfileScreen() {
         {/* Header */}
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: c.text }]}>
-            {p.name ? `Hey, ${p.name} 👋` : 'You'}
+            {p.name ? `Hey, ${p.name}` : 'You'}
           </Text>
-          <View style={styles.pointsPill}>
+          <View style={[styles.pointsPill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
+            <TierIcon tier={lvl.current.name} size={15} />
             <Text style={[styles.pointsPillText, { color: c.gold }]}>
-              {lvl.current.icon} {p.totalPoints} pts
+              {p.totalPoints} pts
             </Text>
           </View>
         </View>
 
-        {/* Level progress */}
-        <View style={styles.levelRow}>
-          <Text style={[styles.levelName, { color: c.text }]}>
-            {lvl.current.icon} {lvl.current.name}
-          </Text>
+        {/* Level progress — tap for the full achievements screen */}
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setAchievementsOpen(true);
+          }}
+          style={({ pressed }) => [styles.levelRow, pressed && { opacity: 0.7 }]}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <TierIcon tier={lvl.current.name} size={18} />
+            <Text style={[styles.levelName, { color: c.text }]}>
+              {lvl.current.name}{'  '}
+              <Text style={{ color: c.textSecondary, fontWeight: '700' }}>›</Text>
+            </Text>
+          </View>
           <View style={[styles.levelTrack, { backgroundColor: n.insetBg, boxShadow: n.inset }]}>
             <View style={[styles.levelFill, { width: `${Math.round(lvl.progress * 100)}%` }]} />
           </View>
           <Text style={[styles.levelNext, { color: c.textSecondary }]}>
-            {lvl.next ? `${lvl.next.min - p.totalPoints} pts to ${lvl.next.name}` : 'Max level!'}
+            {lvl.next
+              ? `${lvl.next.min - p.totalPoints} pts to ${lvl.next.name} · tap to see progress`
+              : 'Elite — top of the ladder!'}
           </Text>
-        </View>
+        </Pressable>
 
         {/* ——— Daily check-in ——— */}
         <View style={[styles.hero, { backgroundColor: c.accent, boxShadow: n.raised }, p.checkedInToday && { opacity: 0.92 }]}>
@@ -205,12 +230,15 @@ export default function ProfileScreen() {
           {p.checkedInToday ? (
             <>
               <Text style={[styles.heroBig, { color: c.onAccent }]}>
-                Checked in! {justEarned ? `+${justEarned.points} pts` : '💪'}
+                Checked in!{justEarned ? ` +${justEarned.points} pts` : ''}
               </Text>
-              <Text style={[styles.heroSub, { color: c.onAccent, opacity: 0.7 }]}>
-                🔥 {p.streak}-day streak · come back tomorrow for{' '}
-                +{Math.min(20, 10 + p.streak * 2)} pts
-              </Text>
+              <View style={styles.streakRow}>
+                <IconFlame size={14} color={c.onAccent} />
+                <Text style={[styles.heroSub, { color: c.onAccent, opacity: 0.7 }]}>
+                  {p.streak}-day streak · come back tomorrow for{' '}
+                  +{Math.min(20, 10 + p.streak * 2)} pts
+                </Text>
+              </View>
             </>
           ) : (
             <>
@@ -225,11 +253,14 @@ export default function ProfileScreen() {
               >
                 <Text style={[styles.checkinBtnText, { color: c.text }]}>Check in</Text>
               </Pressable>
-              <Text style={[styles.heroSub, { color: c.onAccent, opacity: 0.7 }]}>
-                {p.streak > 0
-                  ? `🔥 ${p.streak}-day streak on the line`
-                  : `Earn ${10} pts — streaks earn up to 20`}
-              </Text>
+              <View style={styles.streakRow}>
+                {p.streak > 0 && <IconFlame size={14} color={c.onAccent} />}
+                <Text style={[styles.heroSub, { color: c.onAccent, opacity: 0.7 }]}>
+                  {p.streak > 0
+                    ? `${p.streak}-day streak on the line`
+                    : `Earn ${10} pts — streaks earn up to 20`}
+                </Text>
+              </View>
             </>
           )}
         </View>
@@ -259,7 +290,7 @@ export default function ProfileScreen() {
                     ]}
                   >
                     <Text style={styles.dayDotText}>
-                      {checked ? '✓' : weighed ? '⚖' : ''}
+                      {checked ? '✓' : weighed ? '○' : ''}
                     </Text>
                   </View>
                   <Text
@@ -276,7 +307,7 @@ export default function ProfileScreen() {
             })}
           </View>
           <Text style={[styles.legend, { color: c.textSecondary }]}>
-            ✓ checked in · ⚖ weight logged
+            ✓ checked in · ○ weight logged
           </Text>
         </View>
 
@@ -464,7 +495,7 @@ export default function ProfileScreen() {
             ]}
           >
             <Text style={[styles.exportBtnText, { color: c.onAccent }]}>
-              {exporting ? 'Generating…' : 'Export PDF'}
+              {exporting ? 'Generating…' : pro ? 'Export PDF' : 'Export PDF · Pro'}
             </Text>
           </Pressable>
         </View>
@@ -491,7 +522,41 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
         </View>
+
+        {/* ——— About ——— */}
+        <View style={[styles.card, styles.aboutCard, { backgroundColor: c.background, boxShadow: n.raised }]}>
+          <LogoMark size={36} color={c.text} />
+          <Text style={[styles.aboutName, { color: c.text }]}>SayRep</Text>
+          <Text style={[styles.aboutTagline, { color: c.textSecondary }]}>
+            {TAGLINE} · v{Constants.expoConfig?.version ?? '1.0.0'}
+          </Text>
+          <Text style={[styles.legend, { color: c.textSecondary, textAlign: 'center', marginTop: 10 }]}>
+            Built by one person — no ads, no tracking, everything on-device.
+          </Text>
+          <Pressable
+            onPress={openPaywall}
+            style={({ pressed }) => [
+              styles.coffeeBtn,
+              { backgroundColor: c.gold },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <IconCrown size={17} color="#15171a" />
+              <Text style={styles.coffeeBtnText}>
+                {pro ? 'You have SayRep Pro' : 'SayRep Pro & tip jar'}
+              </Text>
+            </View>
+          </Pressable>
+        </View>
       </ScrollView>
+
+      <AchievementsModal
+        visible={achievementsOpen}
+        onClose={() => setAchievementsOpen(false)}
+        points={p.totalPoints}
+        streak={p.streak}
+      />
     </SafeAreaView>
   );
 }
@@ -512,7 +577,8 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 20, marginHorizontal: 16, marginTop: 8, padding: 20 },
   heroKicker: { fontWeight: '700', fontSize: 11, letterSpacing: 1.5 },
   heroBig: { fontSize: 26, fontWeight: '800', marginTop: 6 },
-  heroSub: { fontSize: 14, fontWeight: '500', marginTop: 10 },
+  heroSub: { fontSize: 14, fontWeight: '500' },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
   checkinBtn: {
     borderRadius: 14, paddingVertical: 14,
     alignItems: 'center', marginTop: 14,
@@ -520,6 +586,14 @@ const styles = StyleSheet.create({
   checkinBtnText: { fontWeight: '800', fontSize: 18 },
 
   card: { borderRadius: 16, marginHorizontal: 16, marginTop: 14, padding: 16 },
+  aboutCard: { alignItems: 'center', paddingVertical: 24 },
+  aboutName: { fontSize: 20, fontWeight: '900', letterSpacing: 0.5, marginTop: 10 },
+  aboutTagline: { fontSize: 12.5, fontWeight: '600', marginTop: 3 },
+  coffeeBtn: {
+    borderRadius: 14, paddingVertical: 12, paddingHorizontal: 26,
+    marginTop: 14, alignItems: 'center',
+  },
+  coffeeBtnText: { color: '#15171a', fontSize: 15.5, fontWeight: '800' },
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { fontSize: 18, fontWeight: '800' },
   cardMeta: { fontSize: 12, fontWeight: '600' },

@@ -138,13 +138,12 @@ export interface Level {
 }
 
 export const LEVELS: Level[] = [
-  { name: 'Rookie', icon: '🌱', min: 0 },
-  { name: 'Bronze', icon: '🥉', min: 100 },
+  { name: 'Bronze', icon: '🥉', min: 0 },
   { name: 'Silver', icon: '🥈', min: 250 },
-  { name: 'Gold', icon: '🥇', min: 500 },
-  { name: 'Platinum', icon: '🏆', min: 1000 },
-  { name: 'Diamond', icon: '💎', min: 2000 },
-  { name: 'Legend', icon: '👑', min: 5000 },
+  { name: 'Gold', icon: '🥇', min: 600 },
+  { name: 'Platinum', icon: '🏆', min: 1200 },
+  { name: 'Diamond', icon: '💎', min: 2500 },
+  { name: 'Elite', icon: '👑', min: 5000 },
 ];
 
 export interface LevelProgress {

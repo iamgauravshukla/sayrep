@@ -4,11 +4,12 @@
  */
 
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import type { PrEvent } from '@/store/workoutStore';
 import { useNeu } from '@/components/ui/neu';
+import { IconTrophy } from '@/components/ui/icons';
 
 interface Props {
   pr: PrEvent;
@@ -38,7 +39,10 @@ export function PrBanner({ pr, onDismiss }: Props) {
           { backgroundColor: c.background, boxShadow: n.raised, borderColor: c.gold },
         ]}
       >
-        <Text style={[styles.big, { color: c.gold }]}>🏆 New PR — {pr.exerciseName}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <IconTrophy size={17} color={c.gold} />
+          <Text style={[styles.big, { color: c.gold }]}>New PR — {pr.exerciseName}</Text>
+        </View>
         <Text style={[styles.sub, { color: c.textSecondary }]}>{detail}</Text>
       </Pressable>
     </Animated.View>

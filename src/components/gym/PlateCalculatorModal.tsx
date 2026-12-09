@@ -5,7 +5,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  Modal, Pressable, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import {
   DEFAULT_BAR_KG, DEFAULT_BAR_LB, PLATES_KG, PLATES_LB, plateBreakdown,
@@ -43,7 +43,10 @@ export function PlateCalculatorModal({ visible, initialUnit, onClose }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}
+      >
         <View style={[styles.sheet, { backgroundColor: c.background }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: c.text }]}>Plate calculator</Text>
@@ -145,7 +148,7 @@ export function PlateCalculatorModal({ visible, initialUnit, onClose }: Props) {
             </>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
